@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScooterMaps — Privacy Policy</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="./index.html" aria-label="ScooterMaps Home">
+        <span class="brand-text">
+          <strong>ScooterMaps</strong>
+          <small>Privacy Policy</small>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Links">
+        <a href="./index.html">Companion Home</a>
+        <a href="./app/">Web App Preview</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container" style="max-width: 780px;">
+      <h1>Privacy Policy</h1>
+      <p class="hero-lead">Effective Date: December 1, 2026</p>
+
+      <article class="pillar-card" style="margin-top: 20px;">
+        <h3>1. Local-First Scooter Telemetry &amp; Ride Logs</h3>
+        <p>
+          ScooterMaps reads Bluetooth Low Energy (BLE) scooter telemetry (speed, odometer, trip distance, battery state of charge, voltage, and temperatures) and phone GPS data locally on your device. Recorded rides, waypoints, and preferences are stored locally in SQLite (or browser memory on the web preview) and are never uploaded unless you export a GPX file yourself.
+        </p>
+      </article>
+
+      <article class="pillar-card" style="margin-top: 14px;">
+        <h3>2. Bluetooth &amp; Location Permissions</h3>
+        <p>
+          Location permission (<code>ACCESS_FINE_LOCATION</code> / <code>NSLocationWhenInUseUsageDescription</code>) and Android 12+ Bluetooth permissions (<code>BLUETOOTH_SCAN</code>, <code>BLUETOOTH_CONNECT</code>) are used strictly to discover nearby scooters over BLE, display your position on the map, compute routes, and power GPS Backup Odometer mode when BLE is disconnected.
+        </p>
+      </article>
+
+      <article class="pillar-card" style="margin-top: 14px;">
+        <h3>3. Google Maps &amp; Routing</h3>
+        <p>
+          When you request street routing with a configured Google Maps / Routes API key, origin and destination coordinates are sent to Google Maps Platform solely to render map tiles and turn-by-turn routes. Offline demo routing and straight-line compass navigation run completely on-device.
+        </p>
+      </article>
+
+      <article class="pillar-card" style="margin-top: 14px;">
+        <h3>4. Optional Live Riders Layer</h3>
+        <p>
+          Viewing nearby community riders is optional, and broadcasting your own position (<code>shareLiveLocation</code>) is off by default. If opted in and connected to a configured backend, ScooterMaps rounds coordinates to a ~110 m spatial grid (3 decimal places) and throttles updates to at least 30–45 second intervals with no persistent account identity.
+        </p>
+      </article>
+
+      <article class="pillar-card" style="margin-top: 14px;">
+        <h3>5. Contact &amp; Deletion</h3>
+        <p>
+          All local rides, cached routes, waypoints, and preferences can be deleted directly inside the app's History and Offline Hub screens or by uninstalling the app.
+        </p>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

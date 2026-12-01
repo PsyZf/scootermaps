@@ -1,0 +1,33 @@
+{
+  "name": "scootermaps",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "build:pages": "node scripts/build-pages.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "expo": "~54.0.0",
+    "expo-keep-awake": "~15.0.0",
+    "expo-location": "~19.0.0",
+    "expo-sqlite": "~16.0.0",
+    "react": "19.1.0",
+    "react-dom": "^19.1.0",
+    "react-native": "0.81.5",
+    "react-native-ble-plx": "^3.5.0",
+    "react-native-maps": "1.20.1",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-web": "^0.21.4"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.10",
+    "tsx": "^4.19.2",
+    "typescript": "~5.9.2"
+  }
+}

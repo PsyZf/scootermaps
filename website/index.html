@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScooterMaps — Offline Companion &amp; GPX Ride Hub</title>
+  <meta
+    name="description"
+    content="ScooterMaps offline companion website: client-side GPX 1.1 ride viewer, GPS backup range estimator, multi-brand scooter BLE compatibility matrix, and 6-phase roadmap."
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="./gpxParser.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#overview" aria-label="ScooterMaps Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <circle cx="8.5" cy="23.5" r="3.5" stroke="#38BDF8" stroke-width="2.2" />
+            <circle cx="23.5" cy="23.5" r="3.5" stroke="#22C55E" stroke-width="2.2" />
+            <path
+              d="M8.5 23.5H17.5L21.5 11H16.5M21.5 11L23.5 23.5M18 7.5H23"
+              stroke="#F8FAFC"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>ScooterMaps</strong>
+          <small>Companion Hub</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary sections">
+        <a href="#overview">Overview</a>
+        <a href="#gpx-viewer">GPX Viewer</a>
+        <a href="#range-estimator">Range Estimator</a>
+        <a href="#compatibility">Compatibility</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="offline-pill" title="Works completely offline via file:// or static hosting">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          Offline Ready
+        </span>
+        <div class="unit-toggle" role="group" aria-label="Distance and speed units">
+          <button type="button" class="unit-btn is-active" data-unit="km" aria-pressed="true">km</button>
+          <button type="button" class="unit-btn" data-unit="mi" aria-pressed="false">mi</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section A: Hero & Quick Overview -->
+    <section id="overview" class="section hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow-row">
+            <span class="badge badge-cyan">Android-First &rarr; iOS</span>
+            <span class="badge badge-green">Zero-Cloud Offline Hub</span>
+          </div>
+          <h1>Scooter Telemetry, Safe Range &amp; Offline GPX Analysis.</h1>
+          <p class="hero-lead">
+            ScooterMaps pairs read-only multi-brand BLE telemetry (Ninebot, Xiaomi, VESC, Apollo)
+            with an automatic <strong>GPS Backup Odometer</strong>, local SQLite ride history,
+            and GPX 1.1 exports &mdash; backed by this zero-dependency offline web hub.
+          </p>
+
+          <div class="hero-cta-row">
+            <a class="btn btn-primary" href="./app/">Open Web App Preview</a>
+            <a class="btn btn-accent-outline" href="#gpx-viewer">GPX Ride Viewer</a>
+            <button type="button" id="hero-load-sample-btn" class="btn btn-accent-outline">
+              Load Sample Ninebot Ride
+            </button>
+          </div>
+
+          <div class="pillar-grid">
+            <article class="pillar-card">
+              <h3>Multi-Brand BLE</h3>
+              <p>Ninebot Encryption2 handshake, Xiaomi Mi/UART, VESC/Metr ERPM frames &amp; Apollo discovery.</p>
+            </article>
+            <article class="pillar-card">
+              <h3>Auto GPS Backup</h3>
+              <p>Zero-hardware Haversine odometer &amp; Wh/km battery depletion whenever BLE is offline.</p>
+            </article>
+            <article class="pillar-card">
+              <h3>100% Client-Side</h3>
+              <p>Inspect GPX rides and compute range locally via <code>file://</code> &mdash; no network or build step.</p>
+            </article>
+          </div>
+        </div>
+
+        <aside class="hero-hud-wrap" aria-label="ScooterMaps HUD Telemetry Preview">
+          <div class="hud-preview-card">
+            <div class="hud-preview-header">
+              <div class="hud-brand-group">
+                <span id="hero-hud-brand-pill" class="hud-brand-pill is-ninebot">NINEBOT</span>
+                <span id="hero-hud-auth-pill" class="hud-auth-pill">AUTH &bull; ENCRYPTED</span>
+              </div>
+              <div class="hud-mode-switch" role="group" aria-label="Preview telemetry source">
+                <button type="button" class="hud-mode-btn is-active" data-hud-mode="ble">BLE</button>
+                <button type="button" class="hud-mode-btn" data-hud-mode="gps">GPS Backup</button>
+              </div>
+            </div>
+
+            <div class="hud-speed-row">
+              <div>
+                <div class="hud-speed-value">
+                  <span id="hero-hud-speed" class="tabular">25</span>
+                  <span id="hero-hud-speed-unit" class="hud-unit">km/h</span>
+                </div>
+                <div id="hero-hud-submode" class="hud-subline">Sport Mode &bull; 39.8 V &bull; 29&deg;C</div>
+              </div>
+              <div class="hud-battery-box">
+                <div class="hud-battery-top">
+                  <span class="hud-label">BATTERY</span>
+                  <strong id="hero-hud-bat" class="tabular text-green">84%</strong>
+                </div>
+                <div class="hud-battery-track" aria-hidden="true">
+                  <div id="hero-hud-bat-fill" class="hud-battery-fill" style="width: 84%;"></div>
+                </div>
+                <div id="hero-hud-range" class="hud-range-note tabular">Est. 34.0 km left</div>
+              </div>
+            </div>
+
+            <div class="hud-metrics-strip">
+              <div class="hud-mini-metric">
+                <span>TRIP</span>
+                <strong id="hero-hud-trip" class="tabular">3.1 km</strong>
+              </div>
+              <div class="hud-mini-metric">
+                <span>ODOMETER</span>
+                <strong id="hero-hud-odo" class="tabular">412.6 km</strong>
+              </div>
+              <div class="hud-mini-metric">
+                <span>MARGIN</span>
+                <strong id="hero-hud-margin" class="tabular text-green">+14.2 km</strong>
+              </div>
+            </div>
+
+            <div class="hud-route-banner">
+              <span class="hud-route-dot" aria-hidden="true"></span>
+              <span>Range OK &mdash; Ferry Building route within safe reserve margin</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section B: Offline GPX Ride Viewer -->
+    <section id="gpx-viewer" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Client-Side Telemetry Inspector</span>
+            <h2>Offline GPX Ride Viewer</h2>
+            <p class="section-sub">
+              Drop any ScooterMaps GPX 1.1 export (with <code>&lt;scootermaps:speedKmh&gt;</code>) or standard GPX track.
+              Missing speed tags automatically fall back to Haversine distance / &Delta;t calculation.
+            </p>
+          </div>
+          <div class="viewer-toolbar">
+            <button type="button" id="load-sample-btn" class="btn btn-primary">
+              Load Sample Ninebot Ride
+            </button>
+            <button type="button" id="download-sample-btn" class="btn btn-ghost">
+              Download Sample .gpx
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="gpx-dropzone"
+          class="dropzone"
+          tabindex="0"
+          role="region"
+          aria-label="GPX file upload and drag-and-drop area"
+        >
+          <input
+            type="file"
+            id="gpx-file-input"
+            class="sr-only"
+            accept=".gpx,.xml,application/gpx+xml,text/xml"
+          />
+          <div class="dropzone-content">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
+                <path
+                  d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5M4 15.5V18A2 2 0 0 0 6 20H18A2 2 0 0 0 20 18V15.5"
+                  stroke="#38BDF8"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <strong>Drag &amp; drop a <code>.gpx</code> ride file here</strong>
+              <span>100% private &mdash; parsed locally in your browser memory</span>
+            </div>
+            <label for="gpx-file-input" class="btn btn-secondary">Choose .GPX File</label>
+          </div>
+        </div>
+
+        <div id="gpx-error-banner" class="error-banner" role="alert" hidden></div>
+
+        <div class="ride-meta-bar">
+          <div class="ride-meta-main">
+            <div class="ride-title-row">
+              <h3 id="ride-name">No Ride Loaded</h3>
+              <span id="ride-speed-source-badge" class="badge badge-muted">Waiting for GPX</span>
+            </div>
+            <p id="ride-description" class="ride-desc">
+              Load the built-in Ninebot Max G30 waterfront ride or drop a GPX 1.1 file above.
+            </p>
+          </div>
+          <div class="ride-meta-controls">
+            <span id="ride-bounds-pill" class="bounds-pill tabular">Bounds: &mdash;</span>
+            <div class="color-mode-toggle" role="group" aria-label="Route path color mode">
+              <button type="button" class="chip-btn is-active" data-color-mode="speed" aria-pressed="true">
+                Speed Heatmap
+              </button>
+              <button type="button" class="chip-btn" data-color-mode="cyan" aria-pressed="false">
+                Cyan Route
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span class="stat-label">Distance</span>
+            <strong id="stat-distance" class="stat-value tabular">&mdash;</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Duration</span>
+            <strong id="stat-duration" class="stat-value tabular">&mdash;</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Max Speed</span>
+            <strong id="stat-max-speed" class="stat-value tabular text-cyan">&mdash;</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Avg Speed</span>
+            <strong id="stat-avg-speed" class="stat-value tabular">&mdash;</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Elevation Gain</span>
+            <strong id="stat-ele-gain" class="stat-value tabular text-green">&mdash;</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Track Points</span>
+            <strong id="stat-point-count" class="stat-value tabular">&mdash;</strong>
+          </article>
+        </div>
+
+        <div class="viewer-canvas-grid">
+          <div class="panel canvas-panel">
+            <div class="panel-header">
+              <div>
+                <h4>Interactive Route Map</h4>
+                <span class="panel-hint">Hover to inspect &bull; Click to pin/unpin a trackpoint</span>
+              </div>
+              <div class="map-legend">
+                <span class="legend-item"><i class="dot dot-start"></i>Start</span>
+                <span class="legend-item"><i class="dot dot-end"></i>End</span>
+                <span class="legend-item"><i class="dot dot-active"></i>Point</span>
+              </div>
+            </div>
+            <div class="canvas-stage map-stage">
+              <canvas id="route-canvas" aria-label="Interactive GPX route map canvas"></canvas>
+            </div>
+            <div class="point-inspector" aria-live="polite">
+              <div class="inspector-header">
+                <span id="inspector-badge" class="inspector-title">Point Inspector</span>
+                <div class="inspector-steppers">
+                  <button type="button" id="prev-point-btn" class="step-btn" title="Previous trackpoint" disabled>&larr;</button>
+                  <button type="button" id="next-point-btn" class="step-btn" title="Next trackpoint" disabled>&rarr;</button>
+                  <button type="button" id="unpin-point-btn" class="step-btn step-clear" hidden>Unpin</button>
+                </div>
+              </div>
+              <div class="inspector-grid">
+                <div><span>Speed</span><strong id="insp-speed" class="tabular">&mdash;</strong></div>
+                <div><span>Elevation</span><strong id="insp-ele" class="tabular">&mdash;</strong></div>
+                <div><span>Trip Dist</span><strong id="insp-dist" class="tabular">&mdash;</strong></div>
+                <div><span>Timestamp</span><strong id="insp-time" class="tabular">&mdash;</strong></div>
+                <div class="inspector-coords"><span>Coordinates</span><strong id="insp-coords" class="tabular">&mdash;</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel canvas-panel">
+            <div class="panel-header">
+              <div>
+                <h4>Speed &amp; Elevation Profile</h4>
+                <span class="panel-hint">Synchronized with route map cursor</span>
+              </div>
+              <div class="spark-legend">
+                <span class="legend-item"><i class="swatch swatch-speed"></i>Speed</span>
+                <span class="legend-item"><i class="swatch swatch-avg"></i>Avg</span>
+                <span class="legend-item"><i class="swatch swatch-ele"></i>Elevation</span>
+              </div>
+            </div>
+            <div class="canvas-stage spark-stage">
+              <canvas id="speed-canvas" aria-label="Speed profile sparkline canvas"></canvas>
+            </div>
+            <div class="spark-summary-row">
+              <div class="spark-note">
+                <span>Speed Data Source</span>
+                <strong id="spark-source-label">&mdash;</strong>
+              </div>
+              <div class="spark-note">
+                <span>Elevation Span</span>
+                <strong id="spark-ele-span" class="tabular">&mdash;</strong>
+              </div>
+              <div class="spark-note">
+                <span>Start &rarr; Finish</span>
+                <strong id="spark-time-span" class="tabular">&mdash;</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section C: GPS Backup & Range Estimator -->
+    <section id="range-estimator" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">GpsFallbackDriver &amp; assessRouteRange Engine</span>
+            <h2>GPS Backup &amp; Safe Range Estimator</h2>
+            <p class="section-sub">
+              Simulate ScooterMaps&rsquo; energy model used when no scooter BLE is connected.
+              Select a scooter preset or tune pack capacity, Wh/km efficiency, starting charge, and safety reserve.
+            </p>
+          </div>
+        </div>
+
+        <div class="preset-bar" role="group" aria-label="Scooter battery presets">
+          <span class="preset-label">Presets:</span>
+          <button type="button" class="preset-btn is-active" data-preset="g30">
+            <strong>Ninebot Max G30</strong>
+            <small>551 Wh &bull; 16 Wh/km</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="pro2">
+            <strong>Xiaomi Pro 2</strong>
+            <small>474 Wh &bull; 15 Wh/km</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="vesc">
+            <strong>VESC Performance</strong>
+            <small>960 Wh &bull; 24 Wh/km</small>
+          </button>
+          <button type="button" class="preset-btn" data-preset="apollo">
+            <strong>Apollo City / Pro</strong>
+            <small>864 Wh &bull; 21 Wh/km</small>
+          </button>
+        </div>
+
+        <div class="estimator-grid">
+          <form class="panel estimator-inputs" id="range-form" onsubmit="return false;">
+            <div class="input-group">
+              <div class="input-label-row">
+                <label for="input-capacity">Battery Capacity (Wh)</label>
+                <span class="input-hint">Default G30: 551 Wh</span>
+              </div>
+              <div class="input-control-row">
+                <input type="range" id="range-capacity" min="150" max="2500" step="10" value="551" aria-label="Battery capacity slider" />
+                <input type="number" id="input-capacity" min="50" max="5000" step="1" value="551" />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <div class="input-label-row">
+                <label for="input-consumption">Energy Consumption (Wh/km)</label>
+                <span class="input-hint">Typical 13&ndash;26 Wh/km</span>
+              </div>
+              <div class="input-control-row">
+                <input type="range" id="range-consumption" min="8" max="45" step="0.5" value="16" aria-label="Energy consumption slider" />
+                <input type="number" id="input-consumption" min="1" max="100" step="0.5" value="16" />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <div class="input-label-row">
+                <label for="input-soc">Starting Battery (%)</label>
+                <span class="input-hint">Calibrated SOC</span>
+              </div>
+              <div class="input-control-row">
+                <input type="range" id="range-soc" min="5" max="100" step="1" value="100" aria-label="Starting charge percentage slider" />
+                <input type="number" id="input-soc" min="0" max="100" step="1" value="100" />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <div class="input-label-row">
+                <label for="input-reserve">Reserve Safety Margin (<span class="unit-dist-label">km</span>)</label>
+                <span class="input-hint">App default: 4.0 km</span>
+              </div>
+              <div class="input-control-row">
+                <input type="range" id="range-reserve" min="0" max="20" step="0.5" value="4" aria-label="Reserve margin slider" />
+                <input type="number" id="input-reserve" min="0" max="50" step="0.5" value="4" />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <div class="input-label-row">
+                <label for="input-planned">Planned Trip Distance (<span class="unit-dist-label">km</span>)</label>
+                <span class="input-hint">Live route margin test</span>
+              </div>
+              <div class="input-control-row">
+                <input type="range" id="range-planned" min="1" max="80" step="0.5" value="18" aria-label="Planned trip distance slider" />
+                <input type="number" id="input-planned" min="0" max="200" step="0.5" value="18" />
+              </div>
+            </div>
+          </form>
+
+          <div class="panel estimator-results">
+            <div class="safe-range-hero">
+              <div>
+                <span class="stat-label">SAFE RIDEABLE RANGE (AFTER RESERVE)</span>
+                <div class="safe-range-number tabular">
+                  <span id="out-safe-range">30.4</span>
+                  <small id="out-safe-unit">km</small>
+                </div>
+              </div>
+              <div id="out-assessment-pill" class="assessment-pill is-ok">
+                Range OK &mdash; +16.4 km reserve
+              </div>
+            </div>
+
+            <div class="budget-bar-block">
+              <div class="budget-bar-labels">
+                <span>Energy Allocation</span>
+                <span id="out-usable-wh" class="tabular">551 Wh usable</span>
+              </div>
+              <div class="budget-bar" aria-hidden="true">
+                <div id="bar-safe" class="budget-seg seg-safe" style="width: 88%;"></div>
+                <div id="bar-reserve" class="budget-seg seg-reserve" style="width: 12%;"></div>
+                <div id="bar-used" class="budget-seg seg-depleted" style="width: 0%;"></div>
+              </div>
+              <div class="budget-legend">
+                <span><i class="dot dot-start"></i>Safe Rideable</span>
+                <span><i class="dot dot-amber"></i>Reserve Buffer</span>
+                <span><i class="dot dot-muted"></i>Uncharged</span>
+              </div>
+            </div>
+
+            <div class="estimator-kpis">
+              <div class="kpi-tile">
+                <span>Gross Estimated Range</span>
+                <strong id="out-gross-range" class="tabular">34.4 km</strong>
+              </div>
+              <div class="kpi-tile">
+                <span>Round-Trip Safe Radius</span>
+                <strong id="out-roundtrip-range" class="tabular">15.2 km</strong>
+              </div>
+              <div class="kpi-tile">
+                <span>Reserve Energy Held</span>
+                <strong id="out-reserve-wh" class="tabular">64 Wh</strong>
+              </div>
+              <div class="kpi-tile">
+                <span>After Planned Trip</span>
+                <strong id="out-after-trip-soc" class="tabular">48% SOC</strong>
+              </div>
+            </div>
+
+            <p class="estimator-formula-note">
+              Formula matches <code>GpsFallbackDriver</code> &amp; <code>assessRouteRange</code>:
+              <code>usableWh = capacityWh &times; (SOC / 100)</code>,
+              <code>grossKm = usableWh / WhPerKm</code>,
+              <code>safeKm = max(0, grossKm &minus; reserveKm)</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section D1: Brand Compatibility Matrix -->
+    <section id="compatibility" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Protocol Drivers &amp; Fallback Matrix</span>
+            <h2>Brand Compatibility Matrix</h2>
+            <p class="section-sub">
+              Every BLE protocol driver in ScooterMaps operates strictly read-only for rider safety,
+              with automatic handoff to Universal GPS Backup when a brand uses proprietary or unpaired GATT services.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap panel">
+          <table class="compat-table">
+            <thead>
+              <tr>
+                <th>Brand / Mode</th>
+                <th>Supported Models</th>
+                <th>Transport &amp; Auth</th>
+                <th>Live Telemetry Metrics</th>
+                <th>Safety</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <span class="brand-cell"><i class="brand-dot dot-ninebot"></i><strong>Ninebot / Segway</strong></span>
+                </td>
+                <td>Max G30, G2, F20&ndash;F60, D18&ndash;D48, E/ES Series</td>
+                <td>BLE UART (NUS) + Encryption2 (<code>PRE_COMM &rarr; SET_PWD &rarr; AUTH</code>)</td>
+                <td>Speed, Odometer, Trip, Battery %, Voltage, Temp, Est. Range, Ride Mode</td>
+                <td><span class="tag tag-neutral">Read-Only</span></td>
+                <td><span class="tag tag-green">BLE + Simulator</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="brand-cell"><i class="brand-dot dot-xiaomi"></i><strong>Xiaomi</strong></span>
+                </td>
+                <td>M365, 1S, Essential, Pro, Pro 2</td>
+                <td>BLE UART / Mi Service <code>FE95</code> (Checksummed registers)</td>
+                <td>Speed, Odometer, Trip, Battery %, Voltage, Temp, Est. Range</td>
+                <td><span class="tag tag-neutral">Read-Only</span></td>
+                <td><span class="tag tag-green">BLE Supported</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="brand-cell"><i class="brand-dot dot-vesc"></i><strong>VESC / Metr</strong></span>
+                </td>
+                <td>VESC, Metr Pro, Flipsky, Spintend, Trampa, Ubox</td>
+                <td>BLE UART (<code>writeWithoutResponse</code>, CRC-16 XMODEM)</td>
+                <td>ERPM &amp; Tachometer Speed/Trip, Voltage, Temp, Optional Cell % Est.</td>
+                <td><span class="tag tag-neutral">Read-Only</span></td>
+                <td><span class="tag tag-green">BLE Supported</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="brand-cell"><i class="brand-dot dot-apollo"></i><strong>Apollo</strong></span>
+                </td>
+                <td>Air, City, Phantom, Pro</td>
+                <td>BLE Advertisement Fingerprinting (<code>apollo</code> / <code>apl-*</code>)</td>
+                <td>Auto-detected in Garage Scanner; routes telemetry via GPS Backup</td>
+                <td><span class="tag tag-neutral">Read-Only</span></td>
+                <td><span class="tag tag-amber">Discovery + GPS</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="brand-cell"><i class="brand-dot dot-niu"></i><strong>NIU</strong></span>
+                </td>
+                <td>KQi2 Pro, KQi3 Sport/Pro/Max, KQi Air</td>
+                <td>Proprietary BLE &rarr; Automatic GPS Fallback</td>
+                <td>Haversine Speed, Odometer, Trip, Wh/km Battery &amp; Range Est.</td>
+                <td><span class="tag tag-neutral">Zero BLE Write</span></td>
+                <td><span class="tag tag-cyan">GPS Backup Ready</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="brand-cell"><i class="brand-dot dot-gps"></i><strong>Universal GPS Backup</strong></span>
+                </td>
+                <td>Any Scooter, Custom Build, E-Bike, Unpaired Ride</td>
+                <td>Phone GPS (WGS-84 Haversine + Accuracy Filter)</td>
+                <td>Ground Speed, Persistent Cumulative Odometer, Trip, Wh/km SOC &amp; Range</td>
+                <td><span class="tag tag-neutral">Offline Capable</span></td>
+                <td><span class="tag tag-green">Universal Ready</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section D2: 6-Phase Roadmap -->
+    <section id="roadmap" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">Architecture &amp; Delivery Milestones</span>
+            <h2>6-Phase Implementation Roadmap</h2>
+            <p class="section-sub">
+              Aligned with <code>docs/ROADMAP_AND_SETUP.md</code> from multi-brand BLE telemetry foundations
+              through native prebuilds and the offline companion web hub.
+            </p>
+          </div>
+        </div>
+
+        <div class="roadmap-grid">
+          <article class="roadmap-card is-done">
+            <div class="roadmap-top">
+              <span class="phase-num">PHASE 1</span>
+              <span class="tag tag-green">Implemented &amp; Tested</span>
+            </div>
+            <h3>Telemetry &amp; Multi-Brand BLE Core</h3>
+            <p>
+              Unified <code>ScooterTelemetry</code> model, Ninebot Encryption2, Xiaomi, VESC drivers,
+              Apollo fingerprinting, Universal GPS Fallback, and Mock Ninebot Simulator.
+            </p>
+            <code>src/telemetry/ &bull; tests/telemetry.test.ts</code>
+          </article>
+
+          <article class="roadmap-card is-done">
+            <div class="roadmap-top">
+              <span class="phase-num">PHASE 2</span>
+              <span class="tag tag-green">Implemented &amp; Tested</span>
+            </div>
+            <h3>Routing, Range Safety &amp; Draggable HUD</h3>
+            <p>
+              Google Routes API v2 two-wheeler routing, offline fallback polyline,
+              <code>assessRouteRange</code> margin warnings, off-route <code>RerouteGuard</code>, and corner-snapping HUD.
+            </p>
+            <code>src/maps/, src/components/, src/screens/ &bull; tests/mapsAndHud.test.ts</code>
+          </article>
+
+          <article class="roadmap-card is-done">
+            <div class="roadmap-top">
+              <span class="phase-num">PHASE 3</span>
+              <span class="tag tag-green">Implemented &amp; Tested</span>
+            </div>
+            <h3>Offline Storage, Preferences &amp; GPX 1.1</h3>
+            <p>
+              SQLite + in-memory <code>RideRepository</code>, persistent <code>PreferencesStore</code>,
+              and GPX 1.1 exporter with <code>&lt;scootermaps:speedKmh&gt;</code> telemetry extensions.
+            </p>
+            <code>src/storage/ &bull; tests/storageAndPlatform.test.ts</code>
+          </article>
+
+          <article class="roadmap-card is-done">
+            <div class="roadmap-top">
+              <span class="phase-num">PHASE 4</span>
+              <span class="tag tag-green">Implemented &amp; Tested</span>
+            </div>
+            <h3>Permissions, Ride Recorder &amp; Live Activity</h3>
+            <p>
+              Android 12+/13+ &amp; iOS permission checklist, throttled <code>RideSessionRecorder</code>,
+              safe keep-awake wrapper, and <code>LiveActivitySnapshot</code> bridge formatter.
+            </p>
+            <code>src/services/ &bull; tests/storageAndPlatform.test.ts</code>
+          </article>
+
+          <article class="roadmap-card is-next">
+            <div class="roadmap-top">
+              <span class="phase-num">PHASE 5</span>
+              <span class="tag tag-amber">Prebuild &amp; Road Testing</span>
+            </div>
+            <h3>Native Prebuild, WidgetKit &amp; Field Trials</h3>
+            <p>
+              <code>npx expo prebuild</code> / EAS Build native validation, iOS ActivityKit/WidgetKit extension,
+              Android <code>NotificationCompat</code> foreground bridge, and physical road tests.
+            </p>
+            <code>ios/ &amp; android/ post-prebuild</code>
+          </article>
+
+          <article class="roadmap-card is-live">
+            <div class="roadmap-top">
+              <span class="phase-num">PHASE 6</span>
+              <span class="tag tag-cyan">Live &mdash; Offline Hub</span>
+            </div>
+            <h3>Companion Website &amp; Offline Web Hub</h3>
+            <p>
+              Zero-dependency static companion hub with UMD GPX 1.1 parser, interactive route &amp;
+              speed canvas viewer, GPS Backup range planner, and compatibility matrix via <code>file://</code>.
+            </p>
+            <code>website/ &bull; tests/websiteGpx.test.ts</code>
+          </article>
+
+          <article class="roadmap-card is-live">
+            <div class="roadmap-top">
+              <span class="phase-num">PHASE 7</span>
+              <span class="tag tag-green">Implemented &amp; Tested</span>
+            </div>
+            <h3>Low-Bandwidth Live Riders (Waze-Style)</h3>
+            <p>
+              Server-friendly <code>&ge;30s</code> (45s default) nearby rider polling, ~110 m spatial
+              grid quantization, 180s TTL pruning, and opt-in anonymous location sharing.
+            </p>
+            <code>src/community/ &bull; tests/community.test.ts</code>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>ScooterMaps</strong> &mdash; Android-First &rarr; iOS Scooter Navigation &amp; Telemetry Companion
+      </div>
+      <div class="footer-note">
+        100% client-side offline companion &bull; <a href="./privacy.html" style="color: #38BDF8;">Privacy Policy</a> &bull; <a href="./app/" style="color: #22C55E;">App Preview</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
