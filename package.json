@@ -13,7 +13,7 @@
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "expo": "~54.0.0",
+    "expo": "~58.1.0",
     "expo-keep-awake": "~15.0.0",
     "expo-location": "~19.0.0",
     "expo-sqlite": "~16.0.0",
